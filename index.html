@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Tackle Log</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0d1522;
+      --surface-2: #121d2f;
+      --surface-3: #18273d;
+      --text: #f1f5f9;
+      --muted: #8fa3b8;
+      --line: rgba(148, 163, 184, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --emerald-text: #6ee7b7;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+    }
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 84px);
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #10b981, #059669);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+      flex-shrink: 0;
+    }
+    .brand-mark svg { width: 24px; height: 24px; fill: #042016; }
+    .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .status-pill {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--emerald-text);
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+    .header-actions { display: flex; align-items: center; gap: 7px; }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .add-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--emerald);
+      color: #042016;
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 0.98rem; font-weight: 700; margin: 0; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .bite-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+    }
+    .bite-pill.easy { background: var(--emerald-soft); color: var(--emerald-text); border-color: rgba(16, 185, 129, 0.45); }
+    .bite-pill.tough { background: rgba(251, 113, 133, 0.16); color: #fda4af; border-color: rgba(251, 113, 133, 0.45); }
+    .ghost-sm {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .metric-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: 13px; padding: 9px 10px; }
+    .metric-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .metric-val { font-size: 0.96rem; font-weight: 800; margin-top: 2px; }
+    .weather-note { font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .weather-note strong { color: var(--text); }
+    .pick-row { display: flex; gap: 7px; overflow-x: auto; padding-top: 9px; scrollbar-width: none; }
+    .pick-row::-webkit-scrollbar { display: none; }
+    .pick-chip { flex: 0 0 auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font-size: 0.78rem; }
+    .pick-chip span { color: var(--muted); display: block; font-size: 0.7rem; }
+
+    /* Search & Filter Pills */
+    .search-wrap { position: relative; margin-bottom: 10px; }
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      padding: 12px 14px 12px 40px;
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .search-input:focus { border-color: rgba(16, 185, 129, 0.55); }
+    .search-ico {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      width: 17px; height: 17px; stroke: var(--muted); fill: none; stroke-width: 2;
+    }
+    .chip-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .chip-strip::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      flex: 0 0 auto;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cat-pill.active { background: var(--emerald); color: #042016; border-color: var(--emerald); }
+    .subfilters { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; }
+    select.slot-select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .restock-btn {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .restock-btn.active { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+    .count-line { font-size: 0.82rem; color: var(--muted); margin: 2px 2px 10px; display: flex; justify-content: space-between; }
+    .count-line strong { color: var(--text); }
+
+    /* Inventory Cards */
+    .items-stack { display: grid; gap: 10px; }
+    .lure-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+    .lure-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .lure-name { font-size: 1rem; font-weight: 800; }
+    .lure-brand { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .qty-badge {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 10px;
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .tag { background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); border-radius: 9px; padding: 4px 8px; font-size: 0.74rem; font-weight: 600; }
+    .tag.cat { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.25); background: rgba(56, 189, 248, 0.08); }
+    .note-box { margin-top: 9px; background: var(--surface-2); border-radius: 10px; padding: 7px 10px; font-size: 0.78rem; color: var(--muted); }
+    .lure-bottom {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+    }
+    .stepper {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px;
+    }
+    .stepper button {
+      width: 30px; height: 30px; border-radius: 9px; border: none;
+      background: var(--surface-3); color: var(--text); font-weight: 800; cursor: pointer;
+    }
+    .stepper span { min-width: 24px; text-align: center; font-weight: 800; font-size: 0.88rem; }
+    .row-actions { display: flex; gap: 6px; }
+    .row-actions button {
+      background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .row-actions button.del { color: #fda4af; border-color: rgba(251, 113, 133, 0.3); background: rgba(251, 113, 133, 0.08); }
+
+    /* Dialogs */
+    dialog {
+      background: var(--surface); color: var(--text); border: 1px solid var(--line);
+      border-radius: 20px; padding: 16px; width: min(94vw, 520px);
+    }
+    dialog::backdrop { background: rgba(2, 6, 12, 0.76); backdrop-filter: blur(4px); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    dialog input, dialog select, dialog textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 0.9rem;
+    }
+    .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .dlg-foot button {
+      background: var(--surface-2); border: 1px solid var(--line); color: var(--text);
+      border-radius: 12px; padding: 9px 14px; font-weight: 700; cursor: pointer;
+    }
+    .dlg-foot button.save { background: var(--emerald); color: #042016; border: none; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px);
+      transform: translateX(-50%); background: #0f172a; color: #f8fafc;
+      border: 1px solid var(--line); padding: 9px 15px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 700; opacity: 0; transition: opacity 0.2s;
+      pointer-events: none; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M21 12c-2.5 3.5-6.2 5.5-10.5 5.5-2.6 0-5-.8-6.9-2.1L2 17.5V6.5l1.6 2.1C5.5 7.3 7.9 6.5 10.5 6.5 14.8 6.5 18.5 8.5 21 12zm-5.5-1.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>
+        </div>
+        <div>
+          <h1>Tackle Log</h1>
+          <div class="status-pill"><span class="status-dot"></span><span id="saveStatus">Saved on device</span></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnImport" title="Import CSV" aria-label="Import CSV">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </button>
+        <button class="icon-btn" id="btnExport" title="Export CSV" aria-label="Export CSV">
+          <svg viewBox="0 0 24 24"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </button>
+        <button class="add-btn" id="btnAdd">+ Add</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Bite Forecast &amp; What to Throw</h2>
+          <div class="card-sub" id="weatherLoc">Smyrna, SC • Open-Meteo</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="bite-pill" id="biteBadge">Checking…</span>
+          <button class="ghost-sm" id="btnLoc">GPS</button>
+        </div>
+      </div>
+      <div class="metrics-grid" id="weatherMetrics"></div>
+      <div class="weather-note" id="weatherHints"></div>
+      <div class="pick-row" id="weatherPicks"></div>
+    </section>
+
+    <div class="search-wrap">
+      <svg class="search-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input class="search-input" id="searchInput" type="search" placeholder="Search lure name, brand, color, or notes..." />
+    </div>
+
+    <div class="chip-strip" id="catStrip"></div>
+
+    <div class="subfilters">
+      <select class="slot-select" id="trayFilter"></select>
+      <button class="restock-btn" id="btnRestock">Restock Only</button>
+    </div>
+
+    <div class="count-line" id="statsBar"></div>
+    <div class="items-stack" id="inventoryList"></div>
+  </div>
+
+  <dialog id="itemDialog">
+    <form method="dialog" id="itemForm">
+      <h3 id="dialogTitle" style="margin:0 0 10px;">Add Item</h3>
+      <div class="form-grid">
+        <input name="Name" placeholder="Name" required class="full" />
+        <input name="Brand" placeholder="Brand" />
+        <select name="Category">
+          <option>Topwater Baits</option>
+          <option>Soft Plastics</option>
+          <option>Hard Baits</option>
+          <option>Spinnerbaits &amp; Buzzbaits</option>
+          <option>Spoons</option>
+          <option>Terminal Tackle</option>
+          <option>Tools &amp; Gear</option>
+        </select>
+        <select name="Tray">
+          <option>Tray 1</option>
+          <option>Tray 2</option>
+          <option>Tray 3</option>
+          <option>Tray 4</option>
+          <option>Tray 5</option>
+          <option>Tray 6</option>
+          <option>Pouch 1</option>
+          <option>Pouch 2</option>
+          <option>Pouch 3</option>
+          <option>Pouch 4</option>
+          <option>Pouch 5</option>
+          <option>Pouch 6</option>
+        </select>
+        <input name="Weight/Size" placeholder='Weight/Size (e.g. 5")' />
+        <input name="Color" placeholder="Color" class="full" />
+        <input name="Qty" type="number" min="0" value="1" />
+        <select name="Restock">
+          <option value="No">Restock: No</option>
+          <option value="Yes">Restock: Yes</option>
+        </select>
+        <textarea name="Notes" placeholder="Notes" rows="2" class="full"></textarea>
+      </div>
+      <div class="dlg-foot">
+        <button type="button" id="cancelItem">Cancel</button>
+        <button type="submit" class="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="importDialog">
+    <h3 style="margin:0 0 10px;">Import CSV</h3>
+    <div style="margin-bottom:8px;">
+      <select id="importMode">
+        <option value="replace">Replace existing inventory</option>
+        <option value="merge">Merge with existing</option>
+      </select>
+    </div>
+    <textarea id="importText" rows="9" placeholder="Paste CSV here..."></textarea>
+    <div class="dlg-foot">
+      <button id="cancelImport">Cancel</button>
+      <button class="save" id="confirmImport">Import Items</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "tackle_log_inventory_v1";
+    const LOC_KEY = "tackle_log_coords_v1";
+    const DEFAULT_COORDS = { lat: 35.036, lon: -81.363, label: "Smyrna, SC" };
+
+    const SLOTS = [
+      "Tray 1","Tray 2","Tray 3","Tray 4","Tray 5","Tray 6",
+      "Pouch 1","Pouch 2","Pouch 3","Pouch 4","Pouch 5","Pouch 6"
+    ];
+    const CATEGORIES = [
+      "All","Topwater Baits","Soft Plastics","Hard Baits",
+      "Spinnerbaits & Buzzbaits","Spoons","Terminal Tackle","Tools & Gear"
+    ];
+
+    let items = loadItems();
+    let editIndex = -1;
+    let activeCat = "All";
+    let restockOnly = false;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      document.getElementById("saveStatus").textContent = "Saved on device";
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = "", inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === "," && !inQ) { out.push(cur); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function parseCsv(text) {
+      const lines = text.replace(/\r\n/g, "\n").split("\n").filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const headers = parseCsvLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const vals = parseCsvLine(line);
+        const row = {};
+        headers.forEach((h, idx) => row[h] = (vals[idx] ?? "").trim());
+        row.Qty = Number.isFinite(Number(row.Qty)) ? Number(row.Qty) : 1;
+        row.Restock = /^y/i.test(row.Restock) ? "Yes" : "No";
+        return row;
+      });
+    }
+
+    function toCsv(rows) {
+      const headers = ["Name","Brand","Category","Tray","Weight/Size","Color","Qty","Restock","Notes"];
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      return [headers.map(esc).join(","), ...rows.map(r => headers.map(h => esc(r[h])).join(","))].join("\n");
+    }
+
+    function renderCategoryStrip() {
+      document.getElementById("catStrip").innerHTML = CATEGORIES.map(c =>
+        `<button class="cat-pill ${activeCat === c ? "active" : ""}" data-cat="${c}">${c}</button>`
+      ).join("");
+      document.querySelectorAll(".cat-pill").forEach(btn => {
+        btn.onclick = () => { activeCat = btn.dataset.cat; renderCategoryStrip(); renderInventory(); };
+      });
+    }
+
+    function renderSlotSelect() {
+      const sel = document.getElementById("trayFilter");
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">All Trays &amp; Pouches (6 + 6)</option>` +
+        SLOTS.map(s => `<option ${cur === s ? "selected" : ""}>${s}</option>`).join("");
+    }
+
+    function renderInventory() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const tray = document.getElementById("trayFilter").value;
+
+      const filtered = items.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+        if (activeCat !== "All" && item.Category !== activeCat) return false;
+        if (tray && item.Tray !== tray) return false;
+        if (restockOnly && item.Restock !== "Yes") return false;
+        if (q) {
+          const blob = `${item.Name} ${item.Brand} ${item.Category} ${item.Tray} ${item.Color} ${item.Notes}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const totalQty = items.reduce((s, i) => s + (Number(i.Qty) || 0), 0);
+      document.getElementById("statsBar").innerHTML =
+        `<span>Showing <strong>${filtered.length}</strong> of <strong>${items.length}</strong> items</span>` +
+        `<span>Total qty: <strong>${totalQty}</strong></span>`;
+
+      const list = document.getElementById("inventoryList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card" style="color:var(--muted);">No items match this filter.</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(({ item, idx }) => `
+        <article class="lure-card">
+          <div class="lure-top">
+            <div>
+              <div class="lure-name">${item.Name || "Untitled"}</div>
+              <div class="lure-brand">${item.Brand || "Unknown"}</div>
+            </div>
+            <div class="qty-badge">x${item.Qty ?? 0}</div>
+          </div>
+          <div class="tag-row">
+            <span class="tag cat">${item.Category || "Uncategorized"}</span>
+            <span class="tag">${item.Tray || "Unassigned"}</span>
+            ${item["Weight/Size"] ? `<span class="tag">${item["Weight/Size"]}</span>` : ""}
+            ${item.Color ? `<span class="tag">${item.Color}</span>` : ""}
+          </div>
+          ${item.Notes ? `<div class="note-box">${item.Notes}</div>` : ""}
+          <div class="lure-bottom">
+            <div class="stepper">
+              <button onclick="changeQty(${idx}, -1)">-</button>
+              <span>${item.Qty ?? 0}</span>
+              <button onclick="changeQty(${idx}, 1)">+</button>
+            </div>
+            <div class="row-actions">
+              <button onclick="openEdit(${idx})">Edit</button>
+              <button class="del" onclick="deleteItem(${idx})">Delete</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    window.changeQty = (idx, d) => { items[idx].Qty = Math.max(0, (Number(items[idx].Qty) || 0) + d); saveItems(); renderInventory(); };
+    window.deleteItem = (idx) => { items.splice(idx, 1); saveItems(); renderInventory(); toast("Deleted"); };
+
+    const itemDialog = document.getElementById("itemDialog");
+    const itemForm = document.getElementById("itemForm");
+    document.getElementById("btnAdd").onclick = () => {
+      editIndex = -1;
+      document.getElementById("dialogTitle").textContent = "Add Item";
+      itemForm.reset();
+      itemDialog.showModal();
+    };
+    window.openEdit = (idx) => {
+      editIndex = idx;
+      document.getElementById("dialogTitle").textContent = "Edit Item";
+      const cur = items[idx];
+      for (const [k, v] of Object.entries(cur)) if (itemForm.elements[k]) itemForm.elements[k].value = v ?? "";
+      itemDialog.showModal();
+    };
+    document.getElementById("cancelItem").onclick = () => itemDialog.close();
+    itemForm.onsubmit = (e) => {
+      e.preventDefault();
+      const entry = Object.fromEntries(new FormData(itemForm).entries());
+      entry.Qty = Number(entry.Qty) || 0;
+      if (editIndex >= 0) items[editIndex] = entry;
+      else items.unshift(entry);
+      saveItems(); renderInventory(); itemDialog.close(); toast("Saved");
+    };
+
+    const importDialog = document.getElementById("importDialog");
+    document.getElementById("btnImport").onclick = () => { document.getElementById("importText").value = ""; importDialog.showModal(); };
+    document.getElementById("cancelImport").onclick = () => importDialog.close();
+    document.getElementById("confirmImport").onclick = () => {
+      const parsed = parseCsv(document.getElementById("importText").value);
+      if (!parsed.length) { toast("No CSV rows found"); return; }
+      const mode = document.getElementById("importMode").value;
+      items = mode === "replace" ? parsed : [...parsed, ...items];
+      saveItems(); renderInventory(); renderWeather(); importDialog.close(); toast(`Imported ${parsed.length}`);
+    };
+
+    document.getElementById("btnExport").onclick = () => {
+      const blob = new Blob([toCsv(items)], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `tackle-log-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+      URL.revokeObjectURL(url); toast("Exported CSV");
+    };
+
+    document.getElementById("btnRestock").onclick = (e) => {
+      restockOnly = !restockOnly;
+      e.currentTarget.classList.toggle("active", restockOnly);
+      renderInventory();
+    };
+    document.getElementById("searchInput").oninput = renderInventory;
+    document.getElementById("trayFilter").onchange = renderInventory;
+
+    // --- Open-Meteo Bite Forecast Engine ---
+    const WEATHER_FIELDS = [
+      "temperature_2m","precipitation","rain","precipitation_probability","weather_code",
+      "pressure_msl","cloud_cover","wind_speed_10m","wind_gusts_10m","wind_direction_10m",
+      "shortwave_radiation","uv_index"
+    ].join(",");
+
+    function buildWeatherUrl(lat, lon) {
+      const p = new URLSearchParams({
+        latitude: String(lat), longitude: String(lon), hourly: WEATHER_FIELDS,
+        temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
+        timezone: "auto", forecast_days: "2"
+      });
+      return `https://api.open-meteo.com/v1/forecast?${p.toString()}`;
+    }
+
+    function compass(deg) {
+      if (deg == null || Number.isNaN(deg)) return "—";
+      const d = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+      return d[Math.round(((deg % 360) / 22.5)) % 16];
+    }
+
+    function analyzeBite(hourly, idx) {
+      const at = (a, i) => (Array.isArray(a) && a[i] != null ? Number(a[i]) : null);
+      const pNow = at(hourly.pressure_msl, idx);
+      const p3 = at(hourly.pressure_msl, Math.max(0, idx - 3));
+      const d3 = (pNow != null && p3 != null) ? +(pNow - p3).toFixed(1) : 0;
+      const temp = at(hourly.temperature_2m, idx);
+      const precip = at(hourly.precipitation, idx) ?? 0;
+      const precipProb = at(hourly.precipitation_probability, idx) ?? 0;
+      const clouds = at(hourly.cloud_cover, idx) ?? 50;
+      const wind = at(hourly.wind_speed_10m, idx) ?? 0;
+      const gusts = at(hourly.wind_gusts_10m, idx) ?? wind;
+      const dir = compass(at(hourly.wind_direction_10m, idx));
+      const solar = at(hourly.shortwave_radiation, idx) ?? 0;
+      const uv = at(hourly.uv_index, idx) ?? 0;
+
+      let score = 55;
+      const notes = [];
+      if (d3 <= -1.5) { score += 18; notes.push(`Falling pressure (${d3} hPa/3h) pre-front.`); }
+      else if (pNow > 1022 && clouds < 35) { score -= 16; notes.push(`High pressure (${Math.round(pNow)} hPa) + sun.`); }
+      if (clouds >= 55 && clouds <= 92) { score += 12; notes.push(`Overcast (${Math.round(clouds)}%).`); }
+      else if (clouds < 25 && solar > 550) { score -= 8; notes.push(`Bright sun/UV.`); }
+      if (wind >= 5 && wind <= 14 && gusts < 20) { score += 8; notes.push(`Light chop.`); }
+      else if (gusts >= 22 || wind >= 18) { score -= 14; notes.push(`Gusts ${Math.round(gusts)} mph.`); }
+      if (precip >= 0.15) { score -= 18; notes.push(`Heavy rain.`); }
+      else if (precipProb >= 55) { score += 4; notes.push(`Rain chance ${Math.round(precipProb)}%.`); }
+      score = Math.max(5, Math.min(99, Math.round(score)));
+
+      const label = score >= 75 ? "Easy Bite" : (score <= 42 ? "Tough Bite" : "Fair Bite");
+      const colors = precip >= 0.15 || precipProb >= 75
+        ? ["Black","Junebug","Okeechobee Craw"]
+        : (clouds >= 60 || solar < 250 ? ["Chartreuse","White Pearl","Bone"] : ["Green Pumpkin","Watermelon","Natural"]);
+      const slots = score <= 42 ? ["Pouch 1","Tray 3"] : (clouds >= 60 ? ["Tray 1","Tray 2"] : ["Pouch 1","Tray 2"]);
+      return { score, label, temp, pNow, d3, clouds, wind, gusts, dir, precipProb, uv, colors, slots, notes };
+    }
+
+    let lastWeather = null;
+    function renderWeather() {
+      if (!lastWeather?.hourly) return;
+      const times = lastWeather.hourly.time || [];
+      const nowKey = new Date().toISOString().slice(0, 13);
+      const idx = Math.max(0, times.findIndex(t => t.startsWith(nowKey)));
+      const r = analyzeBite(lastWeather.hourly, idx);
+
+      const badge = document.getElementById("biteBadge");
+      badge.textContent = `${r.label} • ${r.score}`;
+      badge.className = "bite-pill " + (r.score >= 75 ? "easy" : (r.score <= 42 ? "tough" : ""));
+
+      document.getElementById("weatherMetrics").innerHTML = `
+        <div class="metric-box"><div class="metric-label">Temp</div><div class="metric-val">${r.temp != null ? Math.round(r.temp) + "°F" : "—"}</div></div>
+        <div class="metric-box"><div class="metric-label">Pressure</div><div class="metric-val">${r.pNow != null ? Math.round(r.pNow) + " hPa" : "—"}</div></div>
+        <div class="metric-box"><div class="metric-label">3h Trend</div><div class="metric-val">${r.d3 > 0 ? "+" : ""}${r.d3}</div></div>
+        <div class="metric-box"><div class="metric-label">Wind / Gust</div><div class="metric-val">${Math.round(r.wind)}/${Math.round(r.gusts)} ${r.dir}</div></div>
+        <div class="metric-box"><div class="metric-label">Rain %</div><div class="metric-val">${Math.round(r.precipProb)}%</div></div>
+        <div class="metric-box"><div class="metric-label">Sky / UV</div><div class="metric-val">${Math.round(r.clouds)}% • ${r.uv}</div></div>
+      `;
+      document.getElementById("weatherHints").innerHTML =
+        `<strong>Slots:</strong> ${r.slots.join(" → ")} • <strong>Colors:</strong> ${r.colors.join(", ")} — ${r.notes.join(" ")}`;
+
+      const wanted = r.colors.map(c => c.toLowerCase());
+      const picks = items.map(it => {
+        const h = `${it.Color || ""} ${it.Name || ""} ${it.Notes || ""}`.toLowerCase();
+        let s = (r.slots.indexOf(it.Tray) === 0 ? 30 : r.slots.indexOf(it.Tray) === 1 ? 20 : 0) +
+                (wanted.some(c => h.includes(c)) ? 25 : 0);
+        return { it, s };
+      }).sort((a,b) => b.s - a.s).slice(0, 5).map(x => x.it);
+
+      document.getElementById("weatherPicks").innerHTML = picks.length
+        ? picks.map(p => `<div class="pick-chip"><strong>${p.Name}</strong><span>${p.Tray || "—"} • ${p.Color || "—"}</span></div>`).join("")
+        : `<div class="pick-chip">Import CSV for box picks</div>`;
+    }
+
+    async function fetchWeather(coords) {
+      try {
+        document.getElementById("weatherLoc").textContent = `${coords.label} • updating…`;
+        const res = await fetch(buildWeatherUrl(coords.lat, coords.lon));
+        lastWeather = await res.json();
+        document.getElementById("weatherLoc").textContent = `${coords.label} • Open-Meteo`;
+        renderWeather();
+      } catch {
+        document.getElementById("weatherLoc").textContent = `${coords.label} • offline`;
+      }
+    }
+
+    document.getElementById("btnLoc").onclick = () => {
+      if (!navigator.geolocation) return toast("GPS unavailable");
+      navigator.geolocation.getCurrentPosition(pos => {
+        const c = { lat: pos.coords.latitude.toFixed(3), lon: pos.coords.longitude.toFixed(3), label: "Current GPS" };
+        localStorage.setItem(LOC_KEY, JSON.stringify(c));
+        fetchWeather(c);
+      }, () => toast("Location denied"));
+    };
+
+    const savedCoords = (() => { try { return JSON.parse(localStorage.getItem(LOC_KEY)) || DEFAULT_COORDS; } catch { return DEFAULT_COORDS; } })();
+    renderCategoryStrip();
+    renderSlotSelect();
+    renderInventory();
+    fetchWeather(savedCoords);
+  </script>
+</body>
+</html>
