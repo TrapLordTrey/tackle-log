@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tackle Log</title>
+  <style>
+    :root {
+      --bg: #0e141b;
+      --panel: #16202a;
+      --panel-2: #1d2a37;
+      --text: #eef3f7;
+      --muted: #9fb0c0;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #2a3a4b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 64px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.82rem;
+      background: rgba(34,197,94,0.14); color: #86efac; border: 1px solid rgba(34,197,94,0.35);
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 14px;
+    }
+    .weather-top {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      margin-bottom: 10px;
+    }
+    .bite-badge {
+      padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+      background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.4);
+    }
+    .bite-easy { background: rgba(34,197,94,0.18); color: #86efac; border-color: rgba(34,197,94,0.45); }
+    .bite-tough { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.45); }
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px;
+      margin-bottom: 10px;
+    }
+    .metric {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    }
+    .metric .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .metric .v { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+    .hints { font-size: 0.88rem; color: var(--muted); display: grid; gap: 4px; }
+    .hints strong { color: var(--text); }
+    .picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 5px 9px; font-size: 0.82rem;
+    }
+    .toolbar, .filters {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px;
+    }
+    input, select, textarea, button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.9rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #06121b; border-color: var(--accent); }
+    button.danger { background: rgba(239,68,68,0.16); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    .stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.9rem; color: var(--muted); margin-bottom: 10px; }
+    .stats strong { color: var(--text); }
+    .list { display: grid; gap: 8px; }
+    .item {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 12px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+    .item-title { font-weight: 700; }
+    .item-meta { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .item-actions { display: flex; align-items: center; gap: 6px; }
+    dialog {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; width: min(94vw, 560px);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid2 .full { grid-column: 1 / -1; }
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #e2e8f0; border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 999px; font-size: 0.88rem; opacity: 0; transition: opacity 0.2s;
+      pointer-events: none; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Tackle Log</h1>
+        <span class="pill" id="saveStatus">Saved on device</span>
+      </div>
+      <div class="toolbar" style="margin:0;">
+        <button class="primary" id="btnAdd">+ Add</button>
+        <button id="btnImport">Import</button>
+        <button id="btnExport">Export CSV</button>
+      </div>
+    </header>
+
+    <section class="card" id="weatherCard">
+      <div class="weather-top">
+        <div>
+          <strong>What to Throw & Bite Forecast</strong>
+          <div class="item-meta" id="weatherLoc">Smyrna / SC area (loading Open-Meteo…)</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="bite-badge" id="biteBadge">Checking…</span>
+          <button id="btnLoc">Use GPS</button>
+        </div>
+      </div>
+      <div class="metrics" id="weatherMetrics"></div>
+      <div class="hints" id="weatherHints"></div>
+      <div class="picks" id="weatherPicks"></div>
+    </section>
+
+    <div class="stats" id="statsBar"></div>
+
+    <div class="filters">
+      <input id="searchInput" type="search" placeholder="Search lure, color, brand, notes…" style="flex:1; min-width:180px;" />
+      <select id="trayFilter"><option value="">All Trays / Pouches</option></select>
+      <select id="catFilter"><option value="">All Categories</option></select>
+      <select id="restockFilter">
+        <option value="">All Restock</option>
+        <option value="Yes">Restock: Yes</option>
+        <option value="No">Restock: No</option>
+      </select>
+    </div>
+
+    <div class="list" id="inventoryList"></div>
+  </div>
+
+  <dialog id="itemDialog">
+    <form method="dialog" id="itemForm">
+      <h3 id="dialogTitle" style="margin-top:0;">Add Lure</h3>
+      <div class="grid2">
+        <input name="Name" placeholder="Name" required class="full" />
+        <input name="Brand" placeholder="Brand" />
+        <select name="Category">
+          <option>Topwater Baits</option>
+          <option>Soft Plastics</option>
+          <option>Hard Baits</option>
+          <option>Spinnerbaits &amp; Buzzbaits</option>
+          <option>Spoons</option>
+          <option>Terminal Tackle</option>
+          <option>Tools &amp; Gear</option>
+        </select>
+        <select name="Tray">
+          <option>Tray 1</option>
+          <option>Tray 2</option>
+          <option>Tray 3</option>
+          <option>Tray 4</option>
+          <option>Tray 5</option>
+          <option>Tray 6</option>
+          <option>Pouch 1</option>
+          <option>Pouch 2</option>
+          <option>Pouch 3</option>
+          <option>Pouch 4</option>
+          <option>Pouch 5</option>
+          <option>Pouch 6</option>
+        </select>
+        <input name="Weight/Size" placeholder="Weight/Size (e.g. 5&quot;)" />
+        <input name="Color" placeholder="Color" class="full" />
+        <input name="Qty" type="number" min="0" value="1" />
+        <select name="Restock">
+          <option value="No">Restock: No</option>
+          <option value="Yes">Restock: Yes</option>
+        </select>
+        <textarea name="Notes" placeholder="Notes" rows="2" class="full"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" id="cancelItem">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="importDialog">
+    <h3 style="margin-top:0;">Import CSV</h3>
+    <div style="margin-bottom:8px;">
+      <label style="font-size:0.85rem; color:var(--muted);">Mode: </label>
+      <select id="importMode">
+        <option value="replace">Replace existing inventory</option>
+        <option value="merge">Merge with existing</option>
+      </select>
+    </div>
+    <textarea id="importText" rows="10" style="width:100%;" placeholder="Paste CSV here..."></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
+      <button id="cancelImport">Cancel</button>
+      <button class="primary" id="confirmImport">Import Items</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "tackle_log_inventory_v1";
+    const LOC_KEY = "tackle_log_coords_v1";
+    const DEFAULT_COORDS = { lat: 35.036, lon: -81.363, label: "Smyrna, SC" };
+
+    let items = loadItems();
+    let editIndex = -1;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      document.getElementById("saveStatus").textContent = "Saved on device";
+    }
+
+    function parseCsvLine(line) {
+      const out = [];
+      let cur = "", inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === "," && !inQuotes) {
+          out.push(cur); cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur);
+      return out;
+    }
+
+    function parseCsv(text) {
+      const lines = text.replace(/\r\n/g, "\n").split("\n").filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const headers = parseCsvLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const vals = parseCsvLine(line);
+        const row = {};
+        headers.forEach((h, idx) => row[h] = (vals[idx] ?? "").trim());
+        row.Qty = Number.isFinite(Number(row.Qty)) ? Number(row.Qty) : 1;
+        row.Restock = /^y/i.test(row.Restock) ? "Yes" : "No";
+        return row;
+      });
+    }
+
+    function toCsv(rows) {
+      const headers = ["Name","Brand","Category","Tray","Weight/Size","Color","Qty","Restock","Notes"];
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      return [headers.map(esc).join(","), ...rows.map(r => headers.map(h => esc(r[h])).join(","))].join("\n");
+    }
+
+    function syncFilters() {
+      const traySel = document.getElementById("trayFilter");
+      const catSel = document.getElementById("catFilter");
+      const curTray = traySel.value;
+      const curCat = catSel.value;
+
+      const trays = ["Tray 1","Tray 2","Tray 3","Tray 4","Tray 5","Tray 6","Pouch 1","Pouch 2","Pouch 3","Pouch 4","Pouch 5","Pouch 6"];
+      const cats = [...new Set(["Topwater Baits","Soft Plastics","Hard Baits","Spinnerbaits & Buzzbaits","Spoons","Terminal Tackle","Tools & Gear", ...items.map(i => i.Category).filter(Boolean)])];
+
+      traySel.innerHTML = `<option value="">All Trays / Pouches</option>` + trays.map(t => `<option>${t}</option>`).join("");
+      catSel.innerHTML = `<option value="">All Categories</option>` + cats.map(c => `<option>${c}</option>`).join("");
+      traySel.value = curTray;
+      catSel.value = curCat;
+    }
+
+    function renderInventory() {
+      syncFilters();
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const tray = document.getElementById("trayFilter").value;
+      const cat = document.getElementById("catFilter").value;
+      const restock = document.getElementById("restockFilter").value;
+
+      const filtered = items.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+        if (tray && item.Tray !== tray) return false;
+        if (cat && item.Category !== cat) return false;
+        if (restock && item.Restock !== restock) return false;
+        if (q) {
+          const blob = `${item.Name} ${item.Brand} ${item.Category} ${item.Tray} ${item.Color} ${item.Notes}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const totalQty = items.reduce((s, i) => s + (Number(i.Qty) || 0), 0);
+      const restockCount = items.filter(i => i.Restock === "Yes").length;
+      document.getElementById("statsBar").innerHTML = `
+        <span>Total Items: <strong>${items.length}</strong></span>
+        <span>Total Qty: <strong>${totalQty}</strong></span>
+        <span>Restock Flags: <strong>${restockCount}</strong></span>
+        <span>Showing: <strong>${filtered.length}</strong></span>
+      `;
+
+      const list = document.getElementById("inventoryList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card" style="color:var(--muted);">No lures match. Tap <strong>+ Add</strong> or <strong>Import</strong>.</div>`;
+        return;
+      }
+      list.innerHTML = filtered.map(({ item, idx }) => `
+        <div class="item">
+          <div>
+            <div class="item-title">${item.Name || "Untitled"} <span style="color:var(--muted); font-weight:500;">(${item.Brand || "Unknown"})</span></div>
+            <div class="item-meta">${item.Tray || "—"} • ${item.Category || "—"} • ${item["Weight/Size"] || "—"} • ${item.Color || "—"}</div>
+            ${item.Notes ? `<div class="item-meta">${item.Notes}</div>` : ""}
+          </div>
+          <div class="item-actions">
+            <button onclick="changeQty(${idx}, -1)">-</button>
+            <strong>${item.Qty ?? 0}</strong>
+            <button onclick="changeQty(${idx}, 1)">+</button>
+            <button onclick="openEdit(${idx})">Edit</button>
+            <button class="danger" onclick="deleteItem(${idx})">Del</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.changeQty = (idx, delta) => {
+      items[idx].Qty = Math.max(0, (Number(items[idx].Qty) || 0) + delta);
+      saveItems(); renderInventory();
+    };
+
+    window.deleteItem = (idx) => {
+      items.splice(idx, 1);
+      saveItems(); renderInventory(); toast("Removed lure");
+    };
+
+    const itemDialog = document.getElementById("itemDialog");
+    const itemForm = document.getElementById("itemForm");
+
+    document.getElementById("btnAdd").onclick = () => {
+      editIndex = -1;
+      document.getElementById("dialogTitle").textContent = "Add Lure";
+      itemForm.reset();
+      itemDialog.showModal();
+    };
+
+    window.openEdit = (idx) => {
+      editIndex = idx;
+      const cur = items[idx];
+      document.getElementById("dialogTitle").textContent = "Edit Lure";
+      for (const [k, v] of Object.entries(cur)) {
+        if (itemForm.elements[k]) itemForm.elements[k].value = v ?? "";
+      }
+      itemDialog.showModal();
+    };
+
+    document.getElementById("cancelItem").onclick = () => itemDialog.close();
+    itemForm.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(itemForm);
+      const entry = Object.fromEntries(fd.entries());
+      entry.Qty = Number(entry.Qty) || 0;
+      if (editIndex >= 0) items[editIndex] = entry;
+      else items.unshift(entry);
+      saveItems(); renderInventory(); itemDialog.close(); toast("Saved");
+    };
+
+    const importDialog = document.getElementById("importDialog");
+    document.getElementById("btnImport").onclick = () => {
+      document.getElementById("importText").value = "";
+      importDialog.showModal();
+    };
+    document.getElementById("cancelImport").onclick = () => importDialog.close();
+    document.getElementById("confirmImport").onclick = () => {
+      const parsed = parseCsv(document.getElementById("importText").value);
+      if (!parsed.length) { toast("No valid CSV rows found"); return; }
+      const mode = document.getElementById("importMode").value;
+      items = mode === "replace" ? parsed : [...parsed, ...items];
+      saveItems(); renderInventory(); renderWeather(); importDialog.close();
+      toast(`Imported ${parsed.length} items`);
+    };
+
+    document.getElementById("btnExport").onclick = () => {
+      const csv = toCsv(items);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tackle-log-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Exported CSV");
+    };
+
+    ["searchInput","trayFilter","catFilter","restockFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderInventory);
+      document.getElementById(id).addEventListener("change", renderInventory);
+    });
+
+    // --- Built-in Fishing Weather Engine (Open-Meteo + Bite Score + Tray/Color Matcher) ---
+    const FISHING_WEATHER_FIELDS = [
+      "temperature_2m","precipitation","rain","precipitation_probability","weather_code",
+      "pressure_msl","cloud_cover","wind_speed_10m","wind_gusts_10m","wind_direction_10m",
+      "shortwave_radiation","uv_index"
+    ].join(",");
+
+    function buildFishingWeatherUrl(lat, lon) {
+      const params = new URLSearchParams({
+        latitude: String(lat), longitude: String(lon), hourly: FISHING_WEATHER_FIELDS,
+        temperature_unit: "fahrenheit", wind_speed_unit: "mph", precipitation_unit: "inch",
+        timezone: "auto", forecast_days: "2"
+      });
+      return `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+    }
+
+    function degToCompass(deg) {
+      if (deg == null || Number.isNaN(deg)) return "—";
+      const dirs = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+      return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+    }
+
+    function analyzeFishingConditions(hourly, nowIndex = 0) {
+      const at = (arr, i) => (Array.isArray(arr) && arr[i] != null ? Number(arr[i]) : null);
+      const idx = Math.max(0, Math.min(nowIndex, (hourly.time?.length || 1) - 1));
+      const pNow = at(hourly.pressure_msl, idx);
+      const p3 = at(hourly.pressure_msl, Math.max(0, idx - 3));
+      const p6 = at(hourly.pressure_msl, Math.max(0, idx - 6));
+      const delta3h = (pNow != null && p3 != null) ? +(pNow - p3).toFixed(1) : 0;
+      const delta6h = (pNow != null && p6 != null) ? +(pNow - p6).toFixed(1) : 0;
+
+      const temp = at(hourly.temperature_2m, idx);
+      const precip = at(hourly.precipitation, idx) ?? 0;
+      const rain = at(hourly.rain, idx) ?? precip;
+      const precipProb = at(hourly.precipitation_probability, idx) ?? 0;
+      const code = at(hourly.weather_code, idx) ?? 0;
+      const clouds = at(hourly.cloud_cover, idx) ?? 50;
+      const wind = at(hourly.wind_speed_10m, idx) ?? 0;
+      const gusts = at(hourly.wind_gusts_10m, idx) ?? wind;
+      const windDir = degToCompass(at(hourly.wind_direction_10m, idx));
+      const solar = at(hourly.shortwave_radiation, idx) ?? 0;
+      const uv = at(hourly.uv_index, idx) ?? 0;
+
+      let pressureTrend = "Steady";
+      if (delta3h <= -1.5 || delta6h <= -2.5) pressureTrend = "Falling (Pre-Front)";
+      else if (delta3h >= 1.5 || delta6h >= 2.5) pressureTrend = "Rising";
+
+      let score = 55;
+      const reasons = [];
+      if (pressureTrend === "Falling (Pre-Front)") {
+        score += 18; reasons.push(`Falling pressure (${delta3h} hPa / 3h) often triggers pre-front feeding.`);
+      } else if (pNow != null && pNow > 1022 && clouds < 35) {
+        score -= 16; reasons.push(`High pressure (${Math.round(pNow)} hPa) + bright sky usually means a tougher bite.`);
+      } else if (pressureTrend === "Rising") {
+        score -= 5; reasons.push(`Rising pressure (${delta3h > 0 ? "+" : ""}${delta3h} hPa / 3h) can slow things briefly.`);
+      }
+      if (clouds >= 55 && clouds <= 92) {
+        score += 12; reasons.push(`Overcast (${Math.round(clouds)}%) keeps fish shallow longer.`);
+      } else if (clouds < 25 && solar > 550) {
+        score -= 8; reasons.push(`High sun/UV (${Math.round(solar)} W/m²) pushes fish to shade/cover.`);
+      }
+      if (wind >= 5 && wind <= 14 && gusts < 20) {
+        score += 8; reasons.push(`Light chop (${Math.round(wind)} mph ${windDir}) breaks up surface visibility.`);
+      } else if (gusts >= 22 || wind >= 18) {
+        score -= 14; reasons.push(`Gusts (${Math.round(gusts)} mph) make bank/boat control & topwater tough.`);
+      }
+      const heavyRain = rain >= 0.15 || precip >= 0.15 || [65,82,95,96,99].includes(code);
+      if (heavyRain) {
+        score -= 18; reasons.push(`Heavy rain/storms (${precip.toFixed(2)} in/hr) muddies water.`);
+      } else if (precipProb >= 55 || rain > 0) {
+        score += 4; reasons.push(`Rain chance (${precipProb}%) can keep bites active.`);
+      }
+
+      score = Math.max(5, Math.min(99, Math.round(score)));
+      const biteLabel = score >= 75 ? "Easy / Active Bite" : (score <= 42 ? "Tough Bite" : "Fair Bite");
+
+      const colorHints = heavyRain || precipProb >= 75
+        ? ["Black", "Junebug", "Okeechobee Craw", "Dark Flake"]
+        : (clouds >= 60 || solar < 250
+            ? ["Chartreuse", "White Pearl", "Bone", "Shad"]
+            : ["Green Pumpkin", "Watermelon", "Natural", "Baby Bass"]);
+
+      const trayPriority = heavyRain || precipProb >= 75
+        ? ["Pouch 1", "Tray 3"]
+        : (clouds >= 60 || solar < 250
+            ? ["Tray 1", "Tray 2"]
+            : ["Pouch 1", "Tray 2"]);
+
+      if (biteLabel === "Tough Bite" && trayPriority[0] !== "Pouch 1") {
+        trayPriority.unshift("Pouch 1");
+      }
+
+      return {
+        score, biteLabel, temp, pressure: pNow, pressureTrend, delta3h, delta6h,
+        clouds, wind, gusts, windDir, precip, precipProb, solar, uv,
+        colorHints, trayPriority: [...new Set(trayPriority)], reasons
+      };
+    }
+
+    function rankInventoryForWeather(list, analysis) {
+      const wantedColors = analysis.colorHints.map(c => c.toLowerCase());
+      return list.map(item => {
+        let pts = 0;
+        const hay = `${item.Color || ""} ${item.Name || ""} ${item.Notes || ""}`.toLowerCase();
+        const tIdx = analysis.trayPriority.indexOf(item.Tray || "");
+        if (tIdx === 0) pts += 30;
+        else if (tIdx === 1) pts += 20;
+        if (wantedColors.some(c => hay.includes(c))) pts += 25;
+        if (analysis.biteLabel === "Tough Bite" && /ned|trd|senko|shakey|wacky|fluke/i.test(hay)) pts += 15;
+        if (analysis.biteLabel === "Easy / Active Bite" && /whopper|plopper|spook|popper|frog|buzz/i.test(hay)) pts += 15;
+        return { item, pts };
+      }).sort((a,b) => b.pts - a.pts).slice(0, 6).map(x => x.item);
+    }
+
+    let lastWeatherData = null;
+    function renderWeather() {
+      if (!lastWeatherData?.hourly) return;
+      const times = lastWeatherData.hourly.time || [];
+      const nowIso = new Date().toISOString().slice(0, 13);
+      let nowIdx = times.findIndex(t => t.startsWith(nowIso));
+      if (nowIdx < 0) nowIdx = 0;
+
+      const r = analyzeFishingConditions(lastWeatherData.hourly, nowIdx);
+      const badge = document.getElementById("biteBadge");
+      badge.textContent = `${r.biteLabel} (${r.score}/100)`;
+      badge.className = "bite-badge " + (r.score >= 75 ? "bite-easy" : (r.score <= 42 ? "bite-tough" : ""));
+
+      document.getElementById("weatherMetrics").innerHTML = `
+        <div class="metric"><div class="k">Temp</div><div class="v">${r.temp != null ? Math.round(r.temp) + "°F" : "—"}</div></div>
+        <div class="metric"><div class="k">Barometer</div><div class="v">${r.pressure != null ? Math.round(r.pressure) + " hPa" : "—"}</div></div>
+        <div class="metric"><div class="k">3h Trend</div><div class="v">${r.delta3h > 0 ? "+" : ""}${r.delta3h} hPa</div></div>
+        <div class="metric"><div class="k">Wind / Gusts</div><div class="v">${Math.round(r.wind)} / ${Math.round(r.gusts)} ${r.windDir}</div></div>
+        <div class="metric"><div class="k">Rain Chance</div><div class="v">${Math.round(r.precipProb)}% (${r.precip.toFixed(2)}")</div></div>
+        <div class="metric"><div class="k">Sky / UV</div><div class="v">${Math.round(r.clouds)}% • UV ${r.uv}</div></div>
+      `;
+
+      document.getElementById("weatherHints").innerHTML = `
+        <div><strong>Pressure:</strong> ${r.pressureTrend} • <strong>Trays:</strong> ${r.trayPriority.join(" → ")}</div>
+        <div><strong>Colors:</strong> ${r.colorHints.join(", ")}</div>
+        <div>${r.reasons.join(" ")}</div>
+      `;
+
+      const picks = rankInventoryForWeather(items, r);
+      document.getElementById("weatherPicks").innerHTML = picks.length
+        ? picks.map(p => `<span class="chip"><strong>${p.Name}</strong> • ${p.Tray || ""} • ${p.Color || ""}</span>`).join("")
+        : `<span class="chip">Import your CSV to get box-matched picks</span>`;
+    }
+
+    async function fetchWeather(coords) {
+      try {
+        document.getElementById("weatherLoc").textContent = `${coords.label} • updating…`;
+        const res = await fetch(buildFishingWeatherUrl(coords.lat, coords.lon));
+        lastWeatherData = await res.json();
+        document.getElementById("weatherLoc").textContent = `${coords.label} • Open-Meteo live`;
+        renderWeather();
+      } catch {
+        document.getElementById("weatherLoc").textContent = `${coords.label} • weather offline`;
+      }
+    }
+
+    document.getElementById("btnLoc").onclick = () => {
+      if (!navigator.geolocation) { toast("GPS unavailable"); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        const coords = {
+          lat: pos.coords.latitude.toFixed(3),
+          lon: pos.coords.longitude.toFixed(3),
+          label: "Current GPS"
+        };
+        localStorage.setItem(LOC_KEY, JSON.stringify(coords));
+        fetchWeather(coords);
+      }, () => toast("Location permission denied"));
+    };
+
+    const savedCoords = (() => {
+      try { return JSON.parse(localStorage.getItem(LOC_KEY)) || DEFAULT_COORDS; }
+      catch { return DEFAULT_COORDS; }
+    })();
+
+    renderInventory();
+    fetchWeather(savedCoords);
+  </script>
+</body>
+</html>
